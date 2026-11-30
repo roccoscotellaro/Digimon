@@ -849,6 +849,13 @@
   .ta-grow-grip:hover, .ta-grow-grip.dragging{color:var(--cyan);opacity:1;}
   @media (max-width: 760px){
     #action-text, #gm-text, #private-text-master, #subgroup-text{max-height:40vh;}
+  }
+  /* BUGFIX 2026-11-30 (Rocco: "quando si risponde a un messaggio, soprattutto da mobile, il sito
+     allarga la schermata e non si riesce più a inviare"): niente zoom col doppio tocco su tutta la
+     pagina (il pizzico con due dita resta permesso). Vedi anche lo script "Anti-zoom composer" in
+     fondo al file, che blocca lo zoom automatico mentre si scrive e riporta in vista il tasto Invia. */
+  html{touch-action:manipulation;}
+  @media (max-width: 760px){
     .ta-grow-grip{width:28px;height:28px;font-size:13px;}
   }
 </style>
@@ -9001,6 +9008,71 @@ let editingScene = false;
       fit(ta);
     });
   }, 300);
+})();
+
+/* ===== Anti-zoom composer (BUGFIX 2026-11-30, Rocco: "quando si risponde a un giocatore o a un
+   messaggio, soprattutto da mobile, il sito tende ad allargare la schermata e non si riesce più a
+   inviare il messaggio") =====
+   I fix del 2026-09-23 (font 16px, checkbox "Sposta" più grande) non bastavano: premendo ↩ il
+   codice fa focus() sulla casella e il telefono ingrandisce comunque la pagina (o l'ingrandimento
+   arriva da un doppio tocco), così il tasto Invia finisce fuori dallo schermo/sotto la barra in basso.
+   Soluzione, solo su schermi touch:
+     1) appena si tocca un tasto ↩ Rispondi o una casella della chat, il viewport viene bloccato a
+        scala 1 (maximum-scale=1): niente zoom automatico, e se la pagina era già ingrandita torna
+        normale. Quando si esce dalla casella il blocco viene tolto, così altrove il pizzico con due
+        dita per ingrandire continua a funzionare;
+     2) quando si apre la tastiera, se la casella o il tasto Invia restano nascosti, la pagina scorre
+        da sola per rimetterli in vista. */
+(function(){
+  if(!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
+  const SEL = '#action-text, #gm-text, #private-text-master, #subgroup-text';
+  const vp = document.querySelector('meta[name="viewport"]');
+  if(!vp) return;
+  const VP_BASE = vp.getAttribute('content') || 'width=device-width, initial-scale=1.0';
+  const VP_LOCKED = VP_BASE.replace(/,?\s*maximum-scale=[^,]*/i,'') + ', maximum-scale=1';
+  let unlockTimer = null;
+  function lockZoom(){
+    clearTimeout(unlockTimer);
+    if(vp.getAttribute('content') !== VP_LOCKED) vp.setAttribute('content', VP_LOCKED);
+  }
+  function scheduleUnlock(){
+    clearTimeout(unlockTimer);
+    unlockTimer = setTimeout(()=>{
+      const a = document.activeElement;
+      if(a && a.matches && a.matches(SEL)) return; // ancora dentro una casella chat
+      vp.setAttribute('content', VP_BASE);
+    }, 600);
+  }
+  function isTrigger(t){
+    return !!(t && t.closest && (t.closest(SEL) || t.closest('[data-log-reply]') || t.closest('.ta-grow-grip')));
+  }
+  // touchstart arriva PRIMA del focus: il blocco deve essere già attivo quando il telefono decide
+  // se ingrandire.
+  document.addEventListener('touchstart', (e)=>{ if(isTrigger(e.target)) lockZoom(); }, { capture:true, passive:true });
+  document.addEventListener('focusin', (e)=>{
+    if(!(e.target && e.target.matches && e.target.matches(SEL))) return;
+    lockZoom();
+    const ta = e.target;
+    // Dopo l'apertura della tastiera, verifica che casella e tasto Invia siano visibili.
+    [350, 800].forEach(ms=>setTimeout(()=>{
+      if(document.activeElement !== ta) return;
+      const bar = ta.closest('.mobile-send-bar') || ta;
+      const r = bar.getBoundingClientRect();
+      const vv = window.visualViewport;
+      const top = vv ? vv.offsetTop : 0;
+      const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      const nav = document.querySelector('.mobile-nav');
+      const navH = (nav && getComputedStyle(nav).position==='fixed' && nav.offsetParent!==null) ? nav.offsetHeight : 0;
+      // La barra in basso conta solo se la tastiera non la copre già.
+      const safeBottom = Math.min(bottom, window.innerHeight - navH) - 8;
+      if(r.bottom > safeBottom || r.top < top + 8){
+        try{ bar.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(err){ bar.scrollIntoView(); }
+      }
+    }, ms));
+  });
+  document.addEventListener('focusout', (e)=>{
+    if(e.target && e.target.matches && e.target.matches(SEL)) scheduleUnlock();
+  });
 })();
 </script>
 </body>
