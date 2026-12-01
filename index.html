@@ -397,7 +397,7 @@
     .topbar{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 10px;margin-bottom:10px;}
     .conn-ticker{font-size:10px;}
     .brand-title{font-size:12px;}
-    .grid2{grid-template-columns:1fr;gap:10px;}
+    .grid2{grid-template-columns:minmax(0,1fr);gap:10px;}
     .card{padding:10px;margin-bottom:10px;}
     .row{flex-wrap:wrap;}
     .row > *{flex:1 1 100%;min-width:0;}
@@ -855,6 +855,17 @@
      pagina (il pizzico con due dita resta permesso). Vedi anche lo script "Anti-zoom composer" in
      fondo al file, che blocca lo zoom automatico mentre si scrive e riporta in vista il tasto Invia. */
   html{touch-action:manipulation;}
+  /* BUGFIX 2026-12-01 (Rocco, screenshot da Android: "premo Rispondi, lo schermo si ingrandisce, il
+     testo va a destra e non posso cliccare Invia"). Non era uno zoom: la PAGINA diventava più larga
+     del telefono (393 → ~590px). Il banner "↩ Rispondi a..." ha il testo citato su una riga sola
+     (white-space:nowrap) e la colonna della griglia .grid2 (1fr = minmax(auto,1fr)) si allargava fino
+     alla lunghezza di quella riga; .app taglia l'eccedenza (overflow-x:clip), quindi la parte destra
+     — tasto Invia compreso — finiva fuori e non si poteva nemmeno scorrere. Fix: colonne della
+     griglia che non possono superare lo schermo, e banner che non impone la propria larghezza. */
+  .grid2 > *{min-width:0;}
+  .reply-banner{min-width:0;max-width:100%;overflow:hidden;contain:inline-size;}
+  .reply-banner > div > span{min-width:0;}
+  .reply-banner label{white-space:normal;}
   @media (max-width: 760px){
     .ta-grow-grip{width:28px;height:28px;font-size:13px;}
   }
