@@ -866,6 +866,32 @@
   .reply-banner{min-width:0;max-width:100%;overflow:hidden;contain:inline-size;}
   .reply-banner > div > span{min-width:0;}
   .reply-banner label{white-space:normal;}
+  /* ===== ⚔️ Cronaca del Combattimento sempre visibile in Battle (mobile) =====
+     Richiesta Rocco 2026-12-05: "in versione mobile la cronaca di combattimento dovrebbe essere in
+     Battle e sempre visibile". Solo CSS, nessun cambio al markup né al PC:
+       - Giocatore: la card #combat-chronicle-card (già nel tab Battle, ma in fondo e nascosta se non
+         c'erano ancora eventi) passa in CIMA al tab e resta agganciata in alto mentre si scorre
+         Attacchi/Combattimento; compare sempre, anche vuota ("Nessuna azione di combattimento...");
+       - Master: la Cronaca non sta più dietro la sotto-scheda "📜 Cronaca" (che su telefono sparisce):
+         è sempre in cima a Battle, agganciata in alto, sopra Combattimento / Notifiche e bilanciamento.
+     Il tab Battle diventa una colonna flex solo per poter riordinare (order:-1) senza toccare l'HTML. */
+  @media (max-width: 760px){
+    .mobile-section.mobile-active[data-mobile-tab="combattimento"]{display:flex !important;flex-direction:column;}
+    .mobile-section[data-mobile-tab="combattimento"] > *{min-width:0;flex-shrink:0;}
+    .mobile-section[data-mobile-tab="combattimento"] > #combat-chronicle-card,
+    .mobile-section[data-mobile-tab="combattimento"] > .master-sub[data-sub="cronaca"]{
+      order:-1;position:sticky;top:0;z-index:30;
+    }
+    .mobile-section[data-mobile-tab="combattimento"] #combat-chronicle-card{
+      display:block !important;padding:8px 10px;margin-bottom:10px;box-shadow:0 6px 14px rgba(0,0,0,0.55);
+    }
+    .mobile-section[data-mobile-tab="combattimento"] #combat-chronicle-card .section-title{margin-bottom:4px !important;padding-bottom:4px;}
+    .mobile-section[data-mobile-tab="combattimento"] #combat-chronicle{height:28vh !important;min-height:150px;}
+    .mobile-section[data-mobile-tab="combattimento"] > .master-sub[data-sub="cronaca"]{display:block !important;background:var(--bg);}
+    .master-subnav-btn[data-sub-key="cronaca"]{display:none;}
+    /* Se sul telefono era rimasta salvata la sotto-scheda "Cronaca", mostra comunque Combattimento. */
+    .mobile-section[data-mobile-tab="combattimento"]:has(.master-sub[data-sub="cronaca"].sub-active) > .master-sub[data-sub="fight"]{display:block;}
+  }
   @media (max-width: 760px){
     .ta-grow-grip{width:28px;height:28px;font-size:13px;}
   }
